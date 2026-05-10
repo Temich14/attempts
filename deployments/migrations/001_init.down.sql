@@ -1,0 +1,9 @@
+DROP INDEX IF EXISTS idx_outbox_unpublished;
+DROP TABLE IF EXISTS outbox;
+DROP TABLE IF EXISTS attempt_submissions;
+DROP INDEX IF EXISTS idx_attempts_session_user;
+DROP INDEX IF EXISTS idx_attempts_session_activity;
+DROP INDEX IF EXISTS idx_attempts_idempotency;
+DROP TABLE IF EXISTS attempts;
+DROP TYPE IF EXISTS attempt_status;
+DROP TYPE IF EXISTS activity_type;

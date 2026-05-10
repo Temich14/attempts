@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: attempt
+      POSTGRES_PASSWORD: attempt
+      POSTGRES_DB: attempt
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./deployments/migrations/001_init.up.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U attempt -d attempt"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  kafka:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.11
+    command:
+      - redpanda
+      - start
+      - --smp
+      - "1"
+      - --memory
+      - 512M
+      - --overprovisioned
+      - --kafka-addr
+      - PLAINTEXT://0.0.0.0:9092
+      - --advertise-kafka-addr
+      - PLAINTEXT://kafka:9092
+    ports:
+      - "9092:9092"
+
+  attempt-service:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      kafka:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgres://attempt:attempt@postgres:5432/attempt?sslmode=disable
+      REDIS_ADDR: redis:6379
+      KAFKA_BROKER: kafka:9092
+      KAFKA_TOPIC: attempt.events
+    ports:
+      - "8080:8080"
+      - "8081:8081"

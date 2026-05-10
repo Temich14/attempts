@@ -1,0 +1,12 @@
+---
+app:
+  name: attempt-service
+  description: Activity attempt lifecycle (Hexagonal / DDD boundary)
+grpc:
+  - name: attempt-grpc
+    port: 8081
+    enabled: true
+gin:
+  - name: attempt-http
+    port: 8080
+    enabled: true

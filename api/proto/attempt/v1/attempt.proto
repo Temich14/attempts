@@ -1,0 +1,129 @@
+syntax = "proto3";
+
+package attempt.v1;
+
+option go_package = "github.com/aquilia/attempt-service/gen/go/attempt/v1;attemptv1";
+
+// AttemptService manages lifecycle of activity attempts (quiz, simulator, etc.).
+service AttemptService {
+  rpc CreateAttempt(CreateAttemptRequest) returns (CreateAttemptResponse);
+  rpc SaveDraft(SaveDraftRequest) returns (SaveDraftResponse);
+  rpc SubmitAttempt(SubmitAttemptRequest) returns (SubmitAttemptResponse);
+  rpc AbandonAttempt(AbandonAttemptRequest) returns (AbandonAttemptResponse);
+  rpc GetAttempt(GetAttemptRequest) returns (GetAttemptResponse);
+  rpc ListActiveAttempts(ListActiveAttemptsRequest) returns (ListActiveAttemptsResponse);
+}
+
+enum ActivityType {
+  ACTIVITY_TYPE_UNSPECIFIED = 0;
+  ACTIVITY_TYPE_QUIZ = 1;
+  ACTIVITY_TYPE_SIMULATOR = 2;
+}
+
+enum AttemptStatus {
+  ATTEMPT_STATUS_UNSPECIFIED = 0;
+  ATTEMPT_STATUS_CREATED = 1;
+  ATTEMPT_STATUS_IN_PROGRESS = 2;
+  ATTEMPT_STATUS_SUBMITTED = 3;
+  ATTEMPT_STATUS_ABANDONED = 4;
+  ATTEMPT_STATUS_EXPIRED = 5;
+}
+
+message CreateAttemptRequest {
+  string session_id = 1;
+  string user_id = 2;
+  string activity_id = 3;
+  ActivityType activity_type = 4;
+  int32 max_attempts = 5;
+  // Optional client idempotency key scoped to (session_id, activity_id).
+  string idempotency_key = 6;
+  // Raw JSON object / JSON Merge semantics are client-defined.
+  string metadata_json = 7;
+  // RFC3339 timestamp or empty for server-side default TTL policy.
+  string expires_at_rfc3339 = 8;
+}
+
+message CreateAttemptResponse {
+  Attempt attempt = 1;
+  bool idempotent_replay = 2;
+}
+
+message SaveDraftRequest {
+  string attempt_id = 1;
+  // JSON object: partial answers / autosave blob.
+  string answers_partial_json = 2;
+  int32 revision = 3;
+  int64 autosave_seq = 4;
+}
+
+message SaveDraftResponse {
+  int32 revision = 1;
+  string saved_at_rfc3339 = 2;
+}
+
+message SubmitAttemptRequest {
+  string attempt_id = 1;
+  string answers_json = 2;
+  bool compute_raw_score = 3;
+}
+
+message SubmitAttemptResponse {
+  Attempt attempt = 1;
+  string submission_json = 2;
+  double raw_score = 3;
+}
+
+message AbandonAttemptRequest {
+  string attempt_id = 1;
+  string reason = 2;
+  AbandonKind kind = 3;
+}
+
+enum AbandonKind {
+  ABANDON_KIND_UNSPECIFIED = 0;
+  ABANDON_KIND_MANUAL = 1;
+  ABANDON_KIND_TIMEOUT = 2;
+  ABANDON_KIND_CLIENT_DISCONNECT = 3;
+}
+
+message AbandonAttemptResponse {
+  Attempt attempt = 1;
+}
+
+message GetAttemptRequest {
+  string attempt_id = 1;
+  bool include_draft = 2;
+}
+
+message GetAttemptResponse {
+  Attempt attempt = 1;
+  string draft_json = 2;
+  int32 draft_revision = 3;
+}
+
+message ListActiveAttemptsRequest {
+  string session_id = 1;
+  string user_id = 2;
+}
+
+message ListActiveAttemptsResponse {
+  repeated Attempt attempts = 1;
+}
+
+message Attempt {
+  string id = 1;
+  string session_id = 2;
+  string user_id = 3;
+  string activity_id = 4;
+  ActivityType activity_type = 5;
+  int32 attempt_number = 6;
+  int32 max_attempts = 7;
+  AttemptStatus status = 8;
+  string idempotency_key = 9;
+  string metadata_json = 10;
+  string started_at_rfc3339 = 11;
+  string expires_at_rfc3339 = 12;
+  string completed_at_rfc3339 = 13;
+  string created_at_rfc3339 = 14;
+  string updated_at_rfc3339 = 15;
+}
